@@ -13,51 +13,35 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final ImagePicker picker = ImagePicker();
-  String? imagePath;
+  final ImagePicker _picker = ImagePicker();
 
-  @override
-  void initState() {
-    super.initState();
-    imagePath = widget.profile.imagePath;
-  }
-
-  Future<void> pickImage() async {
+  Future<void> _pickImage() async {
     final XFile? image =
-        await picker.pickImage(source: ImageSource.gallery);
+        await _picker.pickImage(source: ImageSource.gallery);
 
     if (image != null) {
       setState(() {
-        imagePath = image.path;
-        widget.profile.imagePath = image.path; // simpan ke model
+        widget.profile.imagePath = image.path;
       });
     }
   }
 
-  Widget buildSection(String title, Widget child) {
-    return Card(
-      margin: const EdgeInsets.all(12),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            child,
-          ],
-        ),
-      ),
-    );
+  ImageProvider _getAvatar() {
+    if (widget.profile.imagePath != null &&
+        widget.profile.imagePath!.isNotEmpty) {
+      return FileImage(File(widget.profile.imagePath!));
+    }
+    return const NetworkImage(
+        'https://i.pravatar.cc/300'); // default avatar
   }
 
-  Widget buildList(List<String> data) {
+  Widget _buildChip(String text) {
+    return Chip(label: Text(text));
+  }
+
+  Widget _buildList(List<String> data) {
     if (data.isEmpty) {
-      return const Text("Belum ada data",
-          style: TextStyle(color: Colors.grey));
+      return const Text("Belum ada data");
     }
     return Column(
       children: data
@@ -69,85 +53,100 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget buildSkills(List<String> skills) {
-    if (skills.isEmpty) {
-      return const Text("Belum ada skill",
-          style: TextStyle(color: Colors.grey));
-    }
-    return Wrap(
-      spacing: 8,
-      children: skills.map((e) => Chip(label: Text(e))).toList(),
+  Widget _section(String title, Widget child) {
+    return Card(
+      margin: const EdgeInsets.all(12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 10),
+            child
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final profile = widget.profile;
+    final p = widget.profile;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Profile"),
-        backgroundColor: Colors.blueAccent,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // 🔥 HEADER LinkedIn Style
-            Stack(
-              children: [
-                Container(
-                  height: 150,
-                  width: double.infinity,
-                  color: Colors.blueAccent,
-                ),
-                Positioned(
-                  top: 90,
-                  left: 20,
-                  child: GestureDetector(
-                    onTap: pickImage,
-                    child: CircleAvatar(
-                      radius: 50,
-                      backgroundColor: Colors.white,
-                      backgroundImage: imagePath != null
-                          ? FileImage(File(imagePath!))
-                          : null,
-                      child: imagePath == null
-                          ? const Icon(Icons.camera_alt, size: 40)
-                          : null,
-                    ),
+      body: CustomScrollView(
+        slivers: [
+          // 🔥 HEADER MODERN
+          SliverAppBar(
+            expandedHeight: 220,
+            pinned: true,
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                   ),
                 ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 40),
+                    GestureDetector(
+                      onTap: _pickImage,
+                      child: CircleAvatar(
+                        radius: 50,
+                        backgroundImage: _getAvatar(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      p.nama.isEmpty ? "Nama belum diisi" : p.nama,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      p.summary.isEmpty
+                          ? "Summary belum diisi"
+                          : p.summary,
+                      style: const TextStyle(color: Colors.white70),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+
+                // 🔥 SKILLS
+                _section(
+                  "Skills",
+                  Wrap(
+                    spacing: 8,
+                    children: p.skills.map(_buildChip).toList(),
+                  ),
+                ),
+
+                // 🔥 EXPERIENCE
+                _section("Experience", _buildList(p.experiences)),
+
+                // 🔥 EDUCATION
+                _section("Education", _buildList(p.education)),
+
+                const SizedBox(height: 20),
               ],
             ),
-
-            const SizedBox(height: 60),
-
-            // 🔥 Nama & Summary
-            Text(
-              profile.nama.isEmpty
-                  ? "Nama belum diisi"
-                  : profile.nama,
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 5),
-
-            Text(
-              profile.summary.isEmpty
-                  ? "Summary belum diisi"
-                  : profile.summary,
-              textAlign: TextAlign.center,
-            ),
-
-            const SizedBox(height: 10),
-
-            // 🔥 Section
-            buildSection("Skills", buildSkills(profile.skills)),
-            buildSection("Experience", buildList(profile.experiences)),
-            buildSection("Education", buildList(profile.education)),
-          ],
-        ),
+          )
+        ],
       ),
     );
   }

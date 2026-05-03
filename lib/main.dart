@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/page/dashboard.dart'; // ✅ TAMBAH INI
 import 'package:flutter_application_1/page/beranda_page.dart';
 import 'package:flutter_application_1/page/profile_page.dart';
 import 'package:flutter_application_1/page/list_page.dart';
@@ -18,28 +19,31 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   ProfileModel profile = ProfileModel();
+
   int currentPage = 0;
 
   void handleSave(ProfileModel data) {
     setState(() {
       profile = data;
-      currentPage = 2; // pindah ke Profile
+      currentPage = 3; // pindah ke Profile (index baru)
     });
   }
 
   Widget buildPage() {
     switch (currentPage) {
       case 0:
+        return DashboardPage(); // ✅ DASHBOARD JADI HALAMAN AWAL
+      case 1:
         return BerandaPage(
           profile: profile,
           onSave: handleSave,
         );
-      case 1:
-        return const ListPage();
       case 2:
+        return const ListPage();
+      case 3:
         return ProfilePage(profile: profile);
       default:
-        return const ListPage();
+        return DashboardPage();
     }
   }
 
@@ -55,11 +59,15 @@ class _MyAppState extends State<MyApp> {
       home: Scaffold(
         body: buildPage(),
 
-        // 🔥 FIX DI SINI (hapus const di items)
         bottomNavigationBar: SalomonBottomBar(
           currentIndex: currentPage,
           onTap: (i) => setState(() => currentPage = i),
           items: [
+            SalomonBottomBarItem(
+              icon: const Icon(Icons.dashboard), // 🔥 ganti icon
+              title: const Text("Dashboard"),
+              selectedColor: Colors.blue,
+            ),
             SalomonBottomBarItem(
               icon: const Icon(Icons.home),
               title: const Text("Beranda"),
